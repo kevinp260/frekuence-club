@@ -1,3 +1,46 @@
+# Post-Phase-2 guarded production deployment command validation
+
+Validated on 2026-09-14 in the local `main` worktree based on
+`30589038d5eb19cc7a9dae3b17cebcf9389e9dae`. This operations-only change adds a root
+`make deploy-prod` façade over the existing production sequence. It does not change application
+behavior, container startup commands, routes, data models, API contracts, security policy, event
+content, or topology.
+
+## Deployment safeguards covered
+
+- The command deploys only a clean checked-out commit and uses its full Git SHA as the default
+  immutable tag for gateway, web, backend, migrations, and static collection.
+- A protected production environment file, explicit loopback port, production Django security
+  settings, exact private API origin, non-placeholder secrets/database credentials, public host,
+  trusted HTTPS origin, and an absolute non-temporary backup destination are fail-closed
+  preconditions.
+- The wrapper builds and validates images before starting private PostgreSQL, then creates a
+  matched custom-format database dump and media archive with checksums before running any
+  migration. Migration inspection, migration application, and static collection remain explicit
+  ordered jobs rather than application-startup side effects.
+- Post-start checks cover all four internal health endpoints, the exact loopback gateway binding,
+  Albanian and English pages, events, sitemap, public API, a real 404, and ETag/304 behavior.
+  Failure never invokes a volume-removal operation or silently rolls back a potentially migrated
+  database.
+- Architecture regression coverage fixes the backup/migration/static/start ordering and verifies
+  that the one release tag remains in scope. The deployment itself was intentionally not executed
+  against local development state or represented as a production deployment.
+
+## Commands actually run
+
+| Command                                | Result                                                                                                                                   |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `bash -n scripts/deploy-production.sh` | Passed: the guarded production orchestration script has valid Bash syntax                                                                |
+| `make help`                            | Passed: documented `deploy-prod`, protected-env override, release-tag override, and status commands rendered                             |
+| `npm run check`                        | Passed: formatting and lint, 15/15 architecture tests, 25/25 frontend unit tests, and 0 Astro errors, warnings, or hints across 61 files |
+| `docker compose config --quiet`        | Passed: the existing Compose topology resolves successfully                                                                              |
+| `git diff --check`                     | Passed: no whitespace errors in the final implementation and documentation diff                                                          |
+
+No container was recreated, migration applied, production secret read into output, host Nginx
+changed, certificate issued, or production route claimed as verified by this local test run.
+Operators must still configure the real protected `.env.prod`, encrypted/off-host backup
+replication, host Nginx/TLS, monitoring, staff custody, and rollback decision process.
+
 # Post-Phase-2 sparse event publishing and homepage-history validation
 
 Validated on 2026-09-14 in the local `main` worktree based on

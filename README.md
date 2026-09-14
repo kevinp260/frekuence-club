@@ -136,6 +136,25 @@ inputs remain in [docs/CONTENT_TODOS.md](docs/CONTENT_TODOS.md) and
 The latest local release evidence is recorded in
 [docs/VALIDATION_REPORT.md](docs/VALIDATION_REPORT.md).
 
+## Production deployment shortcut
+
+After the host Nginx/TLS boundary and a protected `.env.prod` have been configured, deploy the
+exact clean Git commit checked out on the server with:
+
+```sh
+make deploy-prod
+```
+
+The guarded target uses the current commit SHA as one immutable tag for gateway, frontend, Django,
+migrations, and static collection. It validates the production settings, builds and validates the
+images, starts private PostgreSQL, writes a matched database/media backup to the absolute
+`FREKUENCE_BACKUP_DIR`, reviews and applies migrations, collects static files, recreates the
+application services, waits for health checks, and verifies representative gateway routes plus API
+ETag behavior. It never pulls source, modifies host Nginx, issues certificates, creates accounts,
+loads fixtures, or deletes volumes. The complete prerequisites, explicit equivalent sequence,
+failure handling, rollback, and restoration procedures remain authoritative in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Project documentation
 
 Repository working rules are in [AGENTS.md](AGENTS.md). The active specification is

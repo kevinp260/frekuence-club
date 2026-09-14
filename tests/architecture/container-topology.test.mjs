@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-const [compose, gatewayConfig, hostConfig, gatewayDockerfile, deployment] = await Promise.all([
-  readFile(new URL('../../compose.yaml', import.meta.url), 'utf8'),
-  readFile(new URL('../../services/gateway/nginx/default.conf', import.meta.url), 'utf8'),
-  readFile(new URL('../../deploy/nginx/frekuence.club.conf.example', import.meta.url), 'utf8'),
-  readFile(new URL('../../services/gateway/Dockerfile', import.meta.url), 'utf8'),
-  readFile(new URL('../../docs/DEPLOYMENT.md', import.meta.url), 'utf8'),
-]);
+const [compose, gatewayConfig, hostConfig, gatewayDockerfile, deployment, makefile, deployScript] =
+  await Promise.all([
+    readFile(new URL('../../compose.yaml', import.meta.url), 'utf8'),
+    readFile(new URL('../../services/gateway/nginx/default.conf', import.meta.url), 'utf8'),
+    readFile(new URL('../../deploy/nginx/frekuence.club.conf.example', import.meta.url), 'utf8'),
+    readFile(new URL('../../services/gateway/Dockerfile', import.meta.url), 'utf8'),
+    readFile(new URL('../../docs/DEPLOYMENT.md', import.meta.url), 'utf8'),
+    readFile(new URL('../../Makefile', import.meta.url), 'utf8'),
+    readFile(new URL('../../scripts/deploy-production.sh', import.meta.url), 'utf8'),
+  ]);
 
 function serviceBlock(name) {
   const match = compose.match(
@@ -141,6 +144,25 @@ test('deployment commands keep one immutable release tag set in scope', () => {
   for (const service of ['backend', 'backend-migrate', 'backend-static']) {
     assert.match(serviceBlock(service), /image: frekuence-backend:\$\{FREKUENCE_BACKEND_TAG/);
   }
+});
+
+test('one-command production deployment preserves guarded explicit jobs', () => {
+  assert.match(makefile, /^deploy-prod:\n\t@FREKUENCE_PROD_ENV_FILE=/m);
+  assert.match(makefile, /\.\/scripts\/deploy-production\.sh/);
+  assert.match(deployScript, /git status --porcelain/);
+  assert.match(deployScript, /FREKUENCE_BACKUP_DIR must be an absolute private backup directory/);
+  for (const variable of ['FREKUENCE_GATEWAY_TAG', 'FREKUENCE_WEB_TAG', 'FREKUENCE_BACKEND_TAG']) {
+    assert.match(deployScript, new RegExp(`export ${variable}="\\$\\{release_tag\\}"`));
+  }
+
+  const databaseBackup = deployScript.indexOf('frekuence.dump');
+  const migrations = deployScript.indexOf('--profile tools run --rm backend-migrate\n');
+  const staticCollection = deployScript.indexOf('--profile tools run --rm backend-static');
+  const applicationStartup = deployScript.indexOf('up -d --no-build --wait backend web gateway');
+  assert.ok(databaseBackup !== -1 && databaseBackup < migrations, 'migration runs before backup');
+  assert.ok(migrations < staticCollection, 'static collection runs before migrations');
+  assert.ok(staticCollection < applicationStartup, 'application starts before static collection');
+  assert.doesNotMatch(deployScript, /down .*--volumes/);
 });
 
 test('restore commands retain isolated project, random port, and compatible tags', () => {

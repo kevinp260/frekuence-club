@@ -496,3 +496,22 @@ Recheck the exact dependency compatibility matrix at the checkpoint that adds ea
 - Homepage selection now returns separate, independently capped upcoming and recent-past decks.
   The past deck no longer disappears merely because upcoming cards are available; the primary next
   signal remains excluded from the upcoming deck.
+
+## Post-Phase-2 guarded production deployment command
+
+- The root `Makefile` is a small operations façade. `make deploy-prod` invokes one focused shell
+  script and does not move migrations or static collection into normal container startup.
+- The deployed checkout must be clean. By default, its full Git commit SHA becomes the shared
+  immutable gateway, web, backend, migration and static image tag; `local` and `latest` are not
+  accepted production release identifiers.
+- The wrapper consumes an ignored protected `.env.prod`, validates the production security and
+  same-origin settings without logging secrets, and requires an absolute private backup location
+  outside both the repository and temporary storage.
+- Every run starts private PostgreSQL and writes a matched database dump and media archive with
+  checksums before applying migrations. Migration review, migration application and static
+  collection remain ordered one-off jobs using the same backend image. No volume deletion,
+  fixture loading, staff creation, source update, host-Nginx mutation or certificate operation is
+  automated.
+- Post-start verification covers container health, the exact loopback binding, representative
+  localized/public routes, a real 404, and API ETag/304 behavior. Host TLS, off-host encrypted
+  backup replication, monitoring and rollback decisions remain operator-owned.

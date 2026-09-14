@@ -39,6 +39,8 @@ source control, build arguments, frontend `PUBLIC_*` variables, fixtures, image 
 Production requires:
 
 - `FREKUENCE_GATEWAY_PORT=3010` or another unused loopback port;
+- an absolute, private, durable and encrypted `FREKUENCE_BACKUP_DIR` outside the Git worktree for
+  the one-command deploy wrapper;
 - immutable `FREKUENCE_GATEWAY_TAG`, `FREKUENCE_WEB_TAG`, and `FREKUENCE_BACKEND_TAG` values;
 - `FREKUENCE_EVENT_API_ORIGIN=http://backend:8000` and a 250–5,000 ms integer API timeout;
 - `DJANGO_ENVIRONMENT=production`, `DJANGO_DEBUG=false`, secure cookies, and HTTPS redirect;
@@ -82,6 +84,45 @@ is reserved for disposable test projects such as the production smoke.
 
 Use immutable tags, take a matched database/media backup, and review the migration plan before
 changing running containers:
+
+### Guarded one-command deployment
+
+Create an ignored, protected `.env.prod` from `.env.example`, replace every placeholder, set the
+gateway port used by the installed host Nginx configuration, and set `FREKUENCE_BACKUP_DIR` to an
+absolute off-repository path on durable encrypted storage. The environment file must not be
+committed:
+
+```sh
+cp .env.example .env.prod
+chmod 600 .env.prod
+# Edit .env.prod through the server's protected secret-management workflow.
+make deploy-prod
+```
+
+`make deploy-prod` deploys the exact clean commit currently checked out; it deliberately does not
+run `git pull`. The target defaults all three first-party image tags to that full commit SHA. An
+operator may supply a different immutable release identifier with
+`make deploy-prod RELEASE_TAG=2026-09-14.1`, but `local` and `latest` are rejected.
+
+The target validates production-only settings without printing their values, builds the three
+images, validates gateway Nginx, starts private PostgreSQL, and creates a matched custom-format
+database dump and media archive before migration. It then displays the migration plan, runs the
+explicit migration and `collectstatic` jobs with the same backend tag, starts the long-running
+services without rebuilding, waits for health, and verifies representative public routes, a real
+404, and API ETag/304 behavior through the loopback gateway. A dirty worktree, placeholder
+credentials, unsafe settings, missing backup destination, failed backup, failed job, failed health
+check, or wrong port binding stops the deployment. Existing volumes and the new backup are not
+deleted on failure; use the rollback and matched-restore procedures below rather than improvising.
+
+This shortcut does not install or reload host Nginx, obtain certificates, copy the backup off-host,
+configure monitoring, create staff accounts, or publish content. Those remain explicit operator
+responsibilities. `make prod-status` shows service state using the same `.env.prod`; pass
+`PROD_ENV_FILE=/protected/path/frekuence.env` to either target when the secret file lives elsewhere.
+
+### Equivalent explicit sequence
+
+The following remains the authoritative expanded application sequence. It assumes the matched
+backup has already been created through the documented backup procedure:
 
 ```sh
 export FREKUENCE_GATEWAY_TAG=2026-09-10.1
