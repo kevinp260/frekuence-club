@@ -58,14 +58,22 @@ const status = event ? copy.events.statusLabels[event.status] : null;
         event ? (
           <>
             <p class="next-signal__status">{status}</p>
-            <h1 id="next-signal-title">{event.title}</h1>
-            <time datetime={event.startsAt.toISOString()}>
-              {formatEventDate(event.startsAt, locale)}
-            </time>
+            {event.title ? (
+              <h1 id="next-signal-title">{event.title}</h1>
+            ) : (
+              <h1 id="next-signal-title" class="visually-hidden">
+                {copy.home.nextTitle}
+              </h1>
+            )}
+            {event.startsAt && (
+              <time datetime={event.startsAt.toISOString()}>
+                {formatEventDate(event.startsAt, locale)}
+              </time>
+            )}
             {event.lineup.length > 0 && (
               <p class="next-signal__lineup">{event.lineup.join(' / ')}</p>
             )}
-            <p class="next-signal__body">{event.summary}</p>
+            {event.summary && <p class="next-signal__body">{event.summary}</p>}
             <div class="next-signal__actions">
               <SignalLink href={eventRoute(event.slug, locale)} variant="red">
                 {copy.common.viewEvent}
@@ -242,6 +250,17 @@ const status = event ? copy.events.statusLabels[event.status] : null;
   .next-signal__copy {
     align-self: end;
     padding-bottom: var(--space-3);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .next-signal__status {

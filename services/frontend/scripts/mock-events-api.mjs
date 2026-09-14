@@ -12,6 +12,7 @@ const fixtureDefinitions = [
   { slug: 'visual-fixture-phase-five', month: 5, featured: false },
   { slug: 'visual-fixture-phase-six', month: 6, featured: false },
   { slug: 'visual-fixture-limit-guard', month: 7, featured: false, status: 'cancelled' },
+  { slug: 'visual-fixture-poster-only', month: 9, featured: false, sparse: true },
 ];
 const pastFixtureDefinition = {
   slug: 'visual-fixture-past-frequency',
@@ -30,6 +31,7 @@ const localized = {
     'visual-fixture-phase-six': 'Fiksim vizual — Faza gjashtë',
     'visual-fixture-limit-guard': 'Fiksim vizual — Kufiri',
     'visual-fixture-past-frequency': 'Fiksim vizual — Frekuencë e kaluar',
+    'visual-fixture-poster-only': '',
   },
   en: {
     'visual-fixture-first-light': 'Visual Fixture — First Light',
@@ -40,6 +42,7 @@ const localized = {
     'visual-fixture-phase-six': 'Visual Fixture — Phase Six',
     'visual-fixture-limit-guard': 'Visual Fixture — Limit Guard',
     'visual-fixture-past-frequency': 'Visual Fixture — Past Frequency',
+    'visual-fixture-poster-only': '',
   },
 };
 
@@ -53,21 +56,26 @@ function fixture(definition, locale, detail = false) {
     alternateUrl:
       locale === 'sq' ? `/en/events/${definition.slug}/` : `/events/${definition.slug}/`,
     title: localized[locale][definition.slug],
-    summary:
-      locale === 'sq'
+    summary: definition.sparse
+      ? ''
+      : locale === 'sq'
         ? 'Përmbajtje sintetike vetëm për zhvillim dhe testim të paraqitjes.'
         : 'Synthetic content used only for development and layout testing.',
-    startsAt: `${year}-${month}-01T23:00:00+01:00`,
-    endsAt: `${year}-${month}-02T05:00:00+01:00`,
-    doorsAt: `${year}-${month}-01T22:00:00+01:00`,
+    startsAt: definition.sparse ? null : `${year}-${month}-01T23:00:00+01:00`,
+    endsAt: definition.sparse ? null : `${year}-${month}-02T05:00:00+01:00`,
+    doorsAt: definition.sparse ? null : `${year}-${month}-01T22:00:00+01:00`,
     timezone: 'Europe/Tirane',
-    lineup: [`Fixture ${String.fromCharCode(64 + definition.month)}`],
+    lineup: definition.sparse ? [] : [`Fixture ${String.fromCharCode(64 + definition.month)}`],
     status: definition.status ?? 'scheduled',
     timing: definition.past ? 'past' : 'upcoming',
     featured: definition.featured,
     entryNote: null,
     poster: {
-      alt: locale === 'sq' ? 'Poster sintetik testimi' : 'Synthetic test poster',
+      alt: definition.sparse
+        ? ''
+        : locale === 'sq'
+          ? 'Poster sintetik testimi'
+          : 'Synthetic test poster',
       sources: [
         {
           url: `/media/events/derivatives/${definition.slug}-480.webp`,
@@ -93,8 +101,9 @@ function fixture(definition, locale, detail = false) {
   return detail
     ? {
         ...base,
-        description:
-          locale === 'sq'
+        description: definition.sparse
+          ? ''
+          : locale === 'sq'
             ? 'Përshkrim sintetik. Ky nuk është event real dhe nuk publikohet nga build-i normal.'
             : 'Synthetic description. This is not a real event and is not published by a normal build.',
       }

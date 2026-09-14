@@ -36,10 +36,10 @@ const eventBaseSchema = z.object({
   slug: slugSchema,
   url: publicPathSchema,
   alternateUrl: publicPathSchema,
-  title: z.string().min(1).max(160),
-  summary: z.string().min(1).max(240),
-  startsAt: z.iso.datetime({ offset: true }),
-  endsAt: z.iso.datetime({ offset: true }),
+  title: z.string().max(160),
+  summary: z.string().max(240),
+  startsAt: z.iso.datetime({ offset: true }).nullable(),
+  endsAt: z.iso.datetime({ offset: true }).nullable(),
   doorsAt: z.iso.datetime({ offset: true }).nullable(),
   timezone: z.literal('Europe/Tirane'),
   lineup: z.array(z.string().min(1).max(160)).max(50),
@@ -50,9 +50,7 @@ const eventBaseSchema = z.object({
   poster: posterSchema,
 });
 const eventListItemSchema = eventBaseSchema.strict();
-const eventDetailSchema = eventBaseSchema
-  .extend({ description: z.string().min(1).max(10_000) })
-  .strict();
+const eventDetailSchema = eventBaseSchema.extend({ description: z.string().max(10_000) }).strict();
 const eventPageSchema = z
   .object({
     count: z.number().int().nonnegative().max(MAX_CLIENT_EVENTS),
@@ -113,10 +111,12 @@ function publicEvent(event: ApiEvent, locale: Locale): PublicEvent {
   ) {
     throw new EventApiUnavailableError();
   }
-  const startsAt = new Date(event.startsAt);
-  const endsAt = new Date(event.endsAt);
+  const startsAt = event.startsAt ? new Date(event.startsAt) : null;
+  const endsAt = event.endsAt ? new Date(event.endsAt) : null;
   const doorsAt = event.doorsAt ? new Date(event.doorsAt) : null;
-  if (endsAt <= startsAt || (doorsAt && doorsAt > startsAt)) throw new EventApiUnavailableError();
+  if ((startsAt && endsAt && endsAt <= startsAt) || (doorsAt && startsAt && doorsAt > startsAt)) {
+    throw new EventApiUnavailableError();
+  }
 
   return { ...event, startsAt, endsAt, doorsAt };
 }

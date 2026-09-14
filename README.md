@@ -92,14 +92,18 @@ optional per account and, when enabled, appears as a separate sign-in step. Prov
 deployment, backup, restore, and rollback procedures are documented in
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-Staff can save a new event draft with only its poster; every other editable event field is optional
-while drafting. Publication still requires the bilingual title, summary and description, start/end
-times, and a successfully processed poster so public pages never rely on artwork alone. Poster
-uploads use a **4:5 portrait** canvas, ideally **1600 x 2000 px**. WebP or JPEG is preferred; PNG is
-accepted. The decoded image may contain at most 40 megapixels and the file at most 25 MiB. The
-backend strips metadata and produces managed responsive WebP derivatives. Event slugs are generated
-server-side from the available title plus the Tirana event date; title-only drafts receive a stable
-unique suffix, and poster-only drafts receive an internal provisional slug.
+Staff can save and publish an event with only its poster; every other editable event field is
+optional. Public components omit absent localized text, schedule, lineup and entry-note blocks
+completely rather than leaving empty labels, rules or spacing. An undated published event remains an
+upcoming announcement until staff add an end time; only an event with an elapsed end time can enter
+the past group. The homepage renders its bounded upcoming and recent-past decks independently, so
+history remains visible while future events exist.
+
+Poster uploads use a **4:5 portrait** canvas, ideally **1600 x 2000 px**. WebP or JPEG is preferred;
+PNG is accepted. The decoded image may contain at most 40 megapixels and the file at most 25 MiB.
+The backend strips metadata and produces managed responsive WebP derivatives. Event slugs are
+generated server-side from the available title plus the Tirana event date; title-only drafts receive
+a stable unique suffix, and poster-only records receive an internal provisional slug.
 
 The checkpoint 5 API remains JSON-only and read-only. Astro consumes it privately, while the
 gateway exposes the same read-only contract under the public origin:
@@ -110,7 +114,8 @@ gateway exposes the same read-only contract under the public origin:
 
 Albanian is the default locale. Lists use a `count`/`next`/`previous`/`results` envelope, accept a
 maximum `limit` of 20 and an `offset` from 0 through 10,000, and expose published localized content
-and managed poster derivatives only.
+and managed poster derivatives only. Localized text can be an empty string and schedule values can
+be `null`; poster derivatives remain mandatory for a published record.
 
 Astro runtime configuration uses `FREKUENCE_EVENT_API_ORIGIN` and
 `FREKUENCE_EVENT_API_TIMEOUT_MS`; these names are intentionally server-only. Do not rename them

@@ -1,3 +1,46 @@
+# Post-Phase-2 sparse event publishing and homepage-history validation
+
+Validated on 2026-09-14 in the local `main` worktree based on
+`18c3ed18f81132fde80cfe226b0cea2f76b79d19`. The change permits a validated poster-only event to
+be published, makes the public API and Astro renderer accept optional content and schedule values,
+omits absent UI blocks completely, and renders independent upcoming and recent-past homepage decks.
+No authentication, route, gateway, container-topology, production-content or unrelated product
+behavior changed.
+
+## Behavior and regression coverage
+
+- The staff form has exactly one required field: poster. Model and database publication guards now
+  require a successfully processed poster, its managed metadata and the server-owned publication
+  timestamp; all content and schedule values remain validated when supplied.
+- Poster-only records receive server-generated slugs. Published records with no end time are
+  classified as upcoming announcements and sort after dated current/upcoming events; they cannot
+  become past without an elapsed end time.
+- The localized API accepts empty bounded content and `null` schedule values while retaining the
+  public-field allowlist and managed-derivative-only poster response.
+- Homepage selection retains featured/current/earliest behavior and a five-card limit per deck,
+  while returning upcoming and recent-past decks at the same time. Browser coverage proves both
+  labels and groups render together.
+- Event hero, deck, index and detail components omit absent title, summary, description, time,
+  lineup and entry-note elements. The detail schedule container itself is absent when all schedule
+  values are absent. Sparse events do not emit incomplete `MusicEvent` JSON-LD.
+- The synthetic poster-only event exists only in the opt-in mock event service and remains excluded
+  from normal production output.
+
+## Commands actually run
+
+| Command                                                         | Result                                                                                                                                                                          |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker compose --profile tools run --rm --build backend-check` | Passed final state: Ruff format/lint, no migration drift, Django system/deployment checks, migration application, 104/104 tests in 32.426 seconds, and no known vulnerabilities |
+| `npm run check`                                                 | Passed: formatting/lint, 14/14 architecture tests, 25/25 frontend unit tests, and 0 Astro errors, warnings or hints across 61 files                                             |
+| `npm run build`                                                 | Passed: the same checks, Astro Node production build, and 8-route/59-file production-output validation                                                                          |
+| `npm run test:e2e`                                              | Passed after the required loopback-capable rerun: 74/74 browser/integration/accessibility tests; 38 opt-in visual tests skipped as designed                                     |
+| `npm run test:visual`                                           | Passed: 38/38 visual captures. The 1440 px synthetic-event homepage was manually reviewed and shows distinct upcoming and past groups without overlap or clipping               |
+| `git diff --check`                                              | Passed: no whitespace errors in the final implementation and documentation diff                                                                                                 |
+
+The first restricted-sandbox `npm run test:e2e` attempt completed its build but could not bind the
+local mock API to `127.0.0.1:4310` (`EPERM`). The same command was rerun with loopback permission
+and passed; this was an environment restriction, not an application failure.
+
 # Post-Phase-2 event authoring and poster presentation validation
 
 Validated on 2026-09-12 in the local `main` worktree based on

@@ -27,7 +27,7 @@ class EventQuerySet(models.QuerySet):
     def current_or_future(self, at=None):
         at = at or timezone.now()
         return self.filter(
-            ends_at__gt=at,
+            Q(ends_at__gt=at) | Q(ends_at__isnull=True),
             event_status__in=[Event.EventStatus.SCHEDULED, Event.EventStatus.POSTPONED],
         )
 
@@ -132,20 +132,8 @@ class Event(models.Model):
             ),
             models.CheckConstraint(
                 condition=Q(publication_status="draft")
-                | (
-                    ~Q(title_sq="")
-                    & ~Q(title_en="")
-                    & ~Q(summary_sq="")
-                    & ~Q(summary_en="")
-                    & ~Q(description_sq="")
-                    & ~Q(description_en="")
-                    & Q(starts_at__isnull=False)
-                    & Q(ends_at__isnull=False)
-                    & ~Q(poster="")
-                    & ~Q(poster_metadata={})
-                    & Q(published_at__isnull=False)
-                ),
-                name="event_published_content_complete",
+                | (~Q(poster="") & ~Q(poster_metadata={}) & Q(published_at__isnull=False)),
+                name="event_published_poster_ready",
             ),
             models.UniqueConstraint(
                 fields=("is_featured",),
@@ -214,19 +202,6 @@ class Event(models.Model):
             errors["doors_at"] = "Doors time cannot be later than start time."
 
         if self.publication_status == self.PublicationStatus.PUBLISHED:
-            required_fields = (
-                "title_sq",
-                "title_en",
-                "summary_sq",
-                "summary_en",
-                "description_sq",
-                "description_en",
-                "starts_at",
-                "ends_at",
-            )
-            for field_name in required_fields:
-                if not getattr(self, field_name):
-                    errors[field_name] = "This field is required before publication."
             has_new_poster = bool(self.poster and not getattr(self.poster, "_committed", True))
             if not self.poster:
                 errors["poster"] = "A validated poster is required before publication."
@@ -241,7 +216,7 @@ class Event(models.Model):
                 self.EventStatus.POSTPONED,
             }:
                 errors["is_featured"] = "Cancelled events cannot be featured."
-            elif not self.ends_at or self.ends_at <= timezone.now():
+            elif self.ends_at and self.ends_at <= timezone.now():
                 errors["is_featured"] = "Only a current or upcoming event can be featured."
 
         if errors:

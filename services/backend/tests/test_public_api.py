@@ -380,6 +380,32 @@ class PublicEventAPITests(TestCase):
             parsed = datetime.fromisoformat(event[field])
             self.assertIsNotNone(parsed.utcoffset())
 
+    def test_poster_only_published_event_is_public_as_an_undated_upcoming_event(self):
+        event = Event.objects.create(
+            poster=event_fields()["poster"],
+            publication_status=Event.PublicationStatus.PUBLISHED,
+        )
+
+        list_response = self.client.get(
+            self.list_url,
+            {"locale": "en", "when": "upcoming", "limit": 20},
+        )
+        item = next(
+            result for result in list_response.json()["results"] if result["slug"] == event.slug
+        )
+        detail = self.client.get(self.detail_url(event), {"locale": "en"}).json()
+
+        self.assertEqual(item["title"], "")
+        self.assertEqual(item["summary"], "")
+        self.assertIsNone(item["startsAt"])
+        self.assertIsNone(item["endsAt"])
+        self.assertIsNone(item["doorsAt"])
+        self.assertEqual(item["lineup"], [])
+        self.assertEqual(item["timing"], "upcoming")
+        self.assertEqual(detail["description"], "")
+        self.assertEqual(detail["poster"]["alt"], "")
+        self.assertEqual(len(detail["poster"]["sources"]), 3)
+
     def test_list_and_detail_query_counts_do_not_grow_with_results(self):
         with self.assertNumQueries(2):
             response = self.client.get(self.list_url, {"limit": 20})

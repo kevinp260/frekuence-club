@@ -15,10 +15,18 @@ const copy = t(locale);
 const now = new Date();
 const upcoming = published
   .filter((event) => !isPastEvent(event, now))
-  .sort((first, second) => first.startsAt.getTime() - second.startsAt.getTime());
+  .sort((first, second) => {
+    if (first.startsAt === null) return second.startsAt === null ? 0 : 1;
+    if (second.startsAt === null) return -1;
+    return first.startsAt.getTime() - second.startsAt.getTime();
+  });
 const past = published
   .filter((event) => isPastEvent(event, now))
-  .sort((first, second) => second.startsAt.getTime() - first.startsAt.getTime())
+  .sort((first, second) => {
+    if (first.startsAt === null) return 1;
+    if (second.startsAt === null) return -1;
+    return second.startsAt.getTime() - first.startsAt.getTime();
+  })
   .slice(0, 20);
 ---
 

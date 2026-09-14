@@ -26,8 +26,8 @@ export type PublicEvent = {
   title: string;
   summary: string;
   description?: string;
-  startsAt: Date;
-  endsAt: Date;
+  startsAt: Date | null;
+  endsAt: Date | null;
   doorsAt: Date | null;
   timezone: 'Europe/Tirane';
   lineup: string[];
@@ -41,52 +41,51 @@ export type PublicEvent = {
 type SelectableEvent = Pick<PublicEvent, 'endsAt' | 'featured' | 'startsAt' | 'status'>;
 
 export type HomepageEventSelection<T extends SelectableEvent> = {
-  deck: T[];
-  deckKind: 'upcoming' | 'past' | null;
   hasPublishedEvents: boolean;
+  pastDeck: T[];
   primary: T | null;
+  upcomingDeck: T[];
 };
 
 export function isValidUpcomingEvent<T extends SelectableEvent>(event: T, now: Date): boolean {
   return (
-    event.endsAt.getTime() > now.getTime() &&
+    (event.endsAt === null || event.endsAt.getTime() > now.getTime()) &&
     (event.status === 'scheduled' || event.status === 'postponed')
   );
 }
 
 export function isPastEvent<T extends SelectableEvent>(event: T, now: Date): boolean {
-  return event.endsAt.getTime() <= now.getTime();
+  return event.endsAt !== null && event.endsAt.getTime() <= now.getTime();
+}
+
+function ascendingStart(first: SelectableEvent, second: SelectableEvent): number {
+  if (first.startsAt === null) return second.startsAt === null ? 0 : 1;
+  if (second.startsAt === null) return -1;
+  return first.startsAt.getTime() - second.startsAt.getTime();
+}
+
+function descendingStart(first: SelectableEvent, second: SelectableEvent): number {
+  return -ascendingStart(first, second);
 }
 
 export function selectHomepageEvents<T extends SelectableEvent>(
   events: T[],
   now = new Date(),
 ): HomepageEventSelection<T> {
-  const upcoming = events
-    .filter((event) => isValidUpcomingEvent(event, now))
-    .sort((first, second) => first.startsAt.getTime() - second.startsAt.getTime());
+  const upcoming = events.filter((event) => isValidUpcomingEvent(event, now)).sort(ascendingStart);
   const featured = upcoming.find((event) => event.featured);
   const primary = featured ?? upcoming[0] ?? null;
   const additionalUpcoming = upcoming.filter((event) => event !== primary);
 
-  if (additionalUpcoming.length > 0) {
-    return {
-      deck: additionalUpcoming.slice(0, HOMEPAGE_DECK_LIMIT),
-      deckKind: 'upcoming',
-      hasPublishedEvents: events.length > 0,
-      primary,
-    };
-  }
-
   const past = events
     .filter((event) => isPastEvent(event, now) && event.status !== 'cancelled')
-    .sort((first, second) => second.startsAt.getTime() - first.startsAt.getTime());
+    .sort(descendingStart);
 
   return {
-    deck: past.slice(0, HOMEPAGE_DECK_LIMIT),
-    deckKind: past.length > 0 ? 'past' : null,
     hasPublishedEvents: events.length > 0,
+    pastDeck: past.slice(0, HOMEPAGE_DECK_LIMIT),
     primary,
+    upcomingDeck: additionalUpcoming.slice(0, HOMEPAGE_DECK_LIMIT),
   };
 }
 

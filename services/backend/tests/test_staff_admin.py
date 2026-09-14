@@ -189,6 +189,25 @@ class StaffAdminTests(TestCase):
         listing = client.get(reverse("frekuence_staff:events_event_changelist"), secure=True)
         self.assertContains(listing, f"Untitled draft · {event.slug}")
 
+    def test_event_manager_can_create_a_poster_only_published_event(self):
+        client, manager = self.event_manager_client()
+        response = client.post(
+            reverse("frekuence_staff:events_event_add"),
+            {
+                "poster": image_upload(),
+                "publication_status": Event.PublicationStatus.PUBLISHED,
+                "_save": "Save",
+            },
+            secure=True,
+        )
+
+        self.assertEqual(response.status_code, 302)
+        event = Event.objects.get(created_by=manager)
+        self.assertEqual(event.publication_status, Event.PublicationStatus.PUBLISHED)
+        self.assertTrue(event.poster_metadata)
+        self.assertIsNone(event.starts_at)
+        self.assertEqual(event.title_sq, "")
+
     def test_password_login_requires_a_separate_valid_totp_step(self):
         login_url = reverse("frekuence_staff:login")
         response = self.client.post(

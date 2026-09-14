@@ -128,6 +128,30 @@ test('an empty optional lineup is accepted', async () => {
   assert.deepEqual(result.lineup, []);
 });
 
+test('blank localized content and null schedule values are accepted', async () => {
+  const payload = event();
+  Object.assign(payload, {
+    title: '',
+    summary: '',
+    startsAt: null,
+    endsAt: null,
+    doorsAt: null,
+    lineup: [],
+    entryNote: null,
+  });
+  const client = createEventApiClient({
+    environment,
+    fetcher: async () => response({ count: 1, next: null, previous: null, results: [payload] }),
+  });
+
+  const [result] = await client.list('sq', 'upcoming');
+
+  assert.equal(result.title, '');
+  assert.equal(result.summary, '');
+  assert.equal(result.startsAt, null);
+  assert.equal(result.endsAt, null);
+});
+
 test('detail maps a backend 404 to a private-record-neutral not-found error', async () => {
   const client = createEventApiClient({
     environment,

@@ -474,3 +474,25 @@ Recheck the exact dependency compatibility matrix at the checkpoint that adds ea
   `object-fit: contain`. Standard posters therefore fill the intended canvas without cropping;
   previously stored nonstandard artwork remains completely visible with black letterboxing rather
   than being cut off or expanding a page unpredictably.
+
+## Post-Phase-2 sparse event publishing and homepage history
+
+- The owner-approved authoring boundary now requires only a successfully validated and processed
+  poster for both saving and publication. Localized titles, summaries, descriptions, poster alt
+  text, entry notes, lineup and all schedule values remain bounded and validated when supplied, but
+  are optional. The database publication constraint continues to require the processed poster,
+  managed metadata and server-owned first-publication timestamp.
+- The public API retains its fixed, read-only field allowlist. Missing localized text is serialized
+  as an empty string and missing schedule values as `null`; private fields and original media remain
+  excluded. Astro validates those sparse values before rendering.
+- Each public event component conditionally emits optional text and schedule elements. It does not
+  render an empty heading, paragraph, time row, definition-list separator, lineup section or the
+  spacing attached to that absent element. A generic visually hidden page heading preserves the
+  document outline when an event has no localized title. `MusicEvent` JSON-LD is omitted unless the
+  minimum truthful name, start and end values exist.
+- A published event without an end time is treated as an upcoming announcement and sorts after
+  dated current/upcoming events. It is never inferred to be past. Past classification continues to
+  require an elapsed end time.
+- Homepage selection now returns separate, independently capped upcoming and recent-past decks.
+  The past deck no longer disappears merely because upcoming cards are available; the primary next
+  signal remains excluded from the upcoming deck.

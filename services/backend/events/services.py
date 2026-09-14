@@ -2,6 +2,7 @@ import logging
 
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from .models import Event
@@ -11,7 +12,11 @@ audit_log = logging.getLogger("events.audit")
 
 def select_homepage_primary(at=None):
     """Return the deliberate featured event or earliest eligible current/upcoming event."""
-    candidates = Event.objects.published().current_or_future(at).order_by("starts_at", "pk")
+    candidates = (
+        Event.objects.published()
+        .current_or_future(at)
+        .order_by(F("starts_at").asc(nulls_last=True), "pk")
+    )
     return candidates.filter(is_featured=True).first() or candidates.first()
 
 

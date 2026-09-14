@@ -136,7 +136,7 @@ test('capture checkpoint 8 keyboard-focus event deck state', async ({ page }) =>
     .first()
     .getByRole('link', { name: 'Shiko eventin' })
     .focus();
-  await page.locator('[data-event-deck]').screenshot({
+  await page.locator('[data-event-deck-kind="upcoming"]').screenshot({
     path: 'screenshots/regression-event-deck-keyboard-focus-1440.png',
   });
 });
@@ -145,7 +145,7 @@ test('capture checkpoint 8 explicit mobile card selection', async ({ page }) => 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${fixtureOrigin}/`);
   await page.locator('[data-event-card]').first().locator('[data-card-toggle]').click();
-  await page.locator('[data-event-deck]').screenshot({
+  await page.locator('[data-event-deck-kind="upcoming"]').screenshot({
     path: 'screenshots/regression-event-deck-touch-selected-390.png',
   });
 });
@@ -160,7 +160,7 @@ test('capture checkpoint 8 no-JavaScript event fallback', async ({ browser }) =>
     route.fulfill({ path: fixturePoster, contentType: 'image/png' }),
   );
   await page.goto(`${fixtureOrigin}/`);
-  const deck = page.locator('[data-event-deck]');
+  const deck = page.locator('[data-event-deck-kind="upcoming"]');
   await deck.evaluate((element) => {
     document.documentElement.style.scrollBehavior = 'auto';
     window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY);

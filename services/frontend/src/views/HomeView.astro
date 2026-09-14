@@ -2,6 +2,7 @@
 import EventDeck from '../components/EventDeck.astro';
 import NextSignal from '../components/NextSignal.astro';
 import SignalDivider from '../components/SignalDivider.astro';
+import eventDeckScript from '../scripts/event-deck.js?url';
 import { type PublicEvent, selectHomepageEvents } from '../data/events';
 import { t } from '../data/i18n';
 import type { Locale } from '../data/routes';
@@ -24,6 +25,8 @@ const selection = selectHomepageEvents(events);
     event={selection.primary}
     hasPublishedEvents={selection.hasPublishedEvents}
   />
-  <SignalDivider marker={copy.home.dividerMarker} />
-  <EventDeck locale={locale} events={selection.deck} kind={selection.deckKind} />
+  <SignalDivider marker={copy.home.dividerMarker} index="02 / 04" />
+  <EventDeck locale={locale} events={selection.upcomingDeck} kind="upcoming" />
+  <EventDeck locale={locale} events={selection.pastDeck} kind="past" />
+  <script src={eventDeckScript} nonce={Astro.locals.cspNonce} is:inline></script>
 </BaseLayout>

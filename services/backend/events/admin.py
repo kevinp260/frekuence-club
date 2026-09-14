@@ -92,7 +92,14 @@ class EventAdmin(admin.ModelAdmin):
 
     @admin.display(description="Event", ordering="title_sq")
     def event_label(self, event):
-        return event.title_sq or event.title_en or f"Untitled draft · {event.slug}"
+        if event.title_sq or event.title_en:
+            return event.title_sq or event.title_en
+        state = (
+            "Untitled draft"
+            if event.publication_status == Event.PublicationStatus.DRAFT
+            else "Untitled event"
+        )
+        return f"{state} · {event.slug}"
 
     def has_change_permission(self, request, obj=None):
         allowed = super().has_change_permission(request, obj)

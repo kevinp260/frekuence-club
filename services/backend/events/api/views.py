@@ -1,6 +1,7 @@
 import hashlib
 from urllib.parse import urlencode
 
+from django.db.models import F, Q
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import get_conditional_response, patch_cache_control
@@ -115,9 +116,13 @@ class EventListAPIView(PublicEventAPIView):
         at = timezone.now()
         events = _published_events()
         if query["when"] == "upcoming":
-            events = events.filter(ends_at__gt=at).order_by("starts_at", "pk")
+            events = events.filter(Q(ends_at__gt=at) | Q(ends_at__isnull=True)).order_by(
+                F("starts_at").asc(nulls_last=True), "pk"
+            )
         else:
-            events = events.filter(ends_at__lte=at).order_by("-starts_at", "-pk")
+            events = events.filter(ends_at__lte=at).order_by(
+                F("starts_at").desc(nulls_last=True), "-pk"
+            )
 
         count = events.count()
         offset = query["offset"]

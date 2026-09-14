@@ -8,8 +8,8 @@ const now = new Date('2030-01-01T00:00:00Z');
 function event(slug, { startsAt, endsAt, featured = false, status = 'scheduled' }) {
   return {
     slug,
-    startsAt: new Date(startsAt),
-    endsAt: new Date(endsAt),
+    startsAt: startsAt ? new Date(startsAt) : null,
+    endsAt: endsAt ? new Date(endsAt) : null,
     featured,
     status,
   };
@@ -29,8 +29,8 @@ test('featured valid upcoming event overrides the earliest upcoming event', () =
   const result = selectHomepageEvents([featured, earliest], now);
 
   assert.equal(result.primary, featured);
-  assert.deepEqual(result.deck, [earliest]);
-  assert.equal(result.deckKind, 'upcoming');
+  assert.deepEqual(result.upcomingDeck, [earliest]);
+  assert.deepEqual(result.pastDeck, []);
 });
 
 test('an in-progress event remains eligible as the homepage primary event', () => {
@@ -43,8 +43,8 @@ test('an in-progress event remains eligible as the homepage primary event', () =
 
   assert.equal(result.primary, inProgress);
   assert.equal(result.hasPublishedEvents, true);
-  assert.equal(result.deckKind, null);
-  assert.deepEqual(result.deck, []);
+  assert.deepEqual(result.upcomingDeck, []);
+  assert.deepEqual(result.pastDeck, []);
 });
 
 test('cancelled and past featured events are ignored and earliest valid event wins', () => {
@@ -81,14 +81,14 @@ test('secondary homepage deck is chronological and capped at five', () => {
   const result = selectHomepageEvents(events, now);
 
   assert.equal(result.primary.slug, 'event-0');
-  assert.equal(result.deck.length, HOMEPAGE_DECK_LIMIT);
+  assert.equal(result.upcomingDeck.length, HOMEPAGE_DECK_LIMIT);
   assert.deepEqual(
-    result.deck.map(({ slug }) => slug),
+    result.upcomingDeck.map(({ slug }) => slug),
     ['event-1', 'event-2', 'event-3', 'event-4', 'event-5'],
   );
 });
 
-test('recent past events are a separately typed fallback when no upcoming event exists', () => {
+test('recent past events remain a separate deck', () => {
   const older = event('older', {
     startsAt: '2029-10-01T22:00:00Z',
     endsAt: '2029-10-02T05:00:00Z',
@@ -102,8 +102,43 @@ test('recent past events are a separately typed fallback when no upcoming event 
 
   assert.equal(result.primary, null);
   assert.equal(result.hasPublishedEvents, true);
-  assert.equal(result.deckKind, 'past');
-  assert.deepEqual(result.deck, [recent, older]);
+  assert.deepEqual(result.upcomingDeck, []);
+  assert.deepEqual(result.pastDeck, [recent, older]);
+});
+
+test('upcoming and past decks are returned together', () => {
+  const current = event('current', {
+    startsAt: '2029-12-31T22:00:00Z',
+    endsAt: '2030-01-01T02:00:00Z',
+  });
+  const future = event('future', {
+    startsAt: '2030-02-01T22:00:00Z',
+    endsAt: '2030-02-02T05:00:00Z',
+  });
+  const past = event('past', {
+    startsAt: '2029-12-01T22:00:00Z',
+    endsAt: '2029-12-02T05:00:00Z',
+  });
+
+  const result = selectHomepageEvents([past, future, current], now);
+
+  assert.equal(result.primary, current);
+  assert.deepEqual(result.upcomingDeck, [future]);
+  assert.deepEqual(result.pastDeck, [past]);
+});
+
+test('an undated published event remains an upcoming announcement', () => {
+  const dated = event('dated', {
+    startsAt: '2030-02-01T22:00:00Z',
+    endsAt: '2030-02-02T05:00:00Z',
+  });
+  const undated = event('undated', { startsAt: null, endsAt: null });
+
+  const result = selectHomepageEvents([undated, dated], now);
+
+  assert.equal(result.primary, dated);
+  assert.deepEqual(result.upcomingDeck, [undated]);
+  assert.deepEqual(result.pastDeck, []);
 });
 
 test('empty fallback is returned only for an empty published API result', () => {
@@ -111,8 +146,8 @@ test('empty fallback is returned only for an empty published API result', () => 
 
   assert.equal(result.primary, null);
   assert.equal(result.hasPublishedEvents, false);
-  assert.equal(result.deckKind, null);
-  assert.deepEqual(result.deck, []);
+  assert.deepEqual(result.upcomingDeck, []);
+  assert.deepEqual(result.pastDeck, []);
 });
 
 test('localized event detail paths preserve the slug and trailing slash', () => {

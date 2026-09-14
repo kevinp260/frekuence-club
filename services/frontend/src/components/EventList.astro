@@ -34,11 +34,13 @@ const EventHeading = headingLevel;
           </div>
           <div class="event-card__content">
             <p class="event-card__status">{copy.events.statusLabels[event.status]}</p>
-            <EventHeading>{event.title}</EventHeading>
-            <time datetime={event.startsAt.toISOString()}>
-              {formatEventDate(event.startsAt, locale)}
-            </time>
-            <p>{event.summary}</p>
+            {event.title && <EventHeading>{event.title}</EventHeading>}
+            {event.startsAt && (
+              <time datetime={event.startsAt.toISOString()}>
+                {formatEventDate(event.startsAt, locale)}
+              </time>
+            )}
+            {event.summary && <p>{event.summary}</p>}
             {event.lineup.length > 0 && (
               <p class="event-card__lineup">{event.lineup.join(' / ')}</p>
             )}

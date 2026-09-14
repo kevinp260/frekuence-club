@@ -4,30 +4,35 @@ import type { PublicEvent } from '../data/events';
 import { eventRoute, formatEventDate } from '../data/events';
 import { t } from '../data/i18n';
 import type { Locale } from '../data/routes';
-import eventDeckScript from '../scripts/event-deck.js?url';
 import FrequencyField from './FrequencyField.astro';
 import EventPoster from './EventPoster.astro';
 
 interface Props {
   locale: Locale;
   events: PublicEvent[];
-  kind: 'upcoming' | 'past' | null;
+  kind: 'upcoming' | 'past';
 }
 
 const { locale, events, kind } = Astro.props;
 const copy = t(locale);
 const heading = kind === 'past' ? copy.home.pastDeckLabel : copy.home.upcomingDeckLabel;
+const headingId = `event-deck-title-${kind}`;
 ---
 
 {
-  events.length > 0 && kind && (
-    <section class="event-deck section-shell" aria-labelledby="event-deck-title" data-event-deck>
+  events.length > 0 && (
+    <section
+      class:list={['event-deck', 'section-shell', `event-deck--${kind}`]}
+      aria-labelledby={headingId}
+      data-event-deck
+      data-event-deck-kind={kind}
+    >
       <div class="event-deck__field" aria-hidden="true">
-        <FrequencyField variant="events" instanceId="home-deck" />
+        <FrequencyField variant="events" instanceId={`home-deck-${kind}`} />
       </div>
       <header class="event-deck__header">
-        <p class="kicker">02 / 03</p>
-        <h2 id="event-deck-title">{heading}</h2>
+        <p class="kicker">{kind === 'upcoming' ? '02 / 04' : '03 / 04'}</p>
+        <h2 id={headingId}>{heading}</h2>
       </header>
       <div
         class="event-deck__viewport"
@@ -37,7 +42,7 @@ const heading = kind === 'past' ? copy.home.pastDeckLabel : copy.home.upcomingDe
       >
         <ol class="event-deck__list">
           {events.map((event, index) => {
-            const actionId = `event-card-action-${locale}-${index + 1}`;
+            const actionId = `event-card-action-${kind}-${locale}-${index + 1}`;
 
             return (
               <li
@@ -67,10 +72,12 @@ const heading = kind === 'past' ? copy.home.pastDeckLabel : copy.home.upcomingDe
                   </button>
                   <div class="event-deck__content">
                     <p class="event-deck__status">{copy.events.statusLabels[event.status]}</p>
-                    <h3>{event.title}</h3>
-                    <time datetime={event.startsAt.toISOString()}>
-                      {formatEventDate(event.startsAt, locale)}
-                    </time>
+                    {event.title && <h3>{event.title}</h3>}
+                    {event.startsAt && (
+                      <time datetime={event.startsAt.toISOString()}>
+                        {formatEventDate(event.startsAt, locale)}
+                      </time>
+                    )}
                     <div class="event-deck__action" id={actionId}>
                       <a href={eventRoute(event.slug, locale)}>{copy.common.viewEvent}</a>
                     </div>
@@ -84,8 +91,6 @@ const heading = kind === 'past' ? copy.home.pastDeckLabel : copy.home.upcomingDe
     </section>
   )
 }
-
-<script src={eventDeckScript} nonce={Astro.locals.cspNonce} is:inline></script>
 
 <style>
   .event-deck {

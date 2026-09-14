@@ -104,24 +104,21 @@ class EventModelTests(TestCase):
         with self.assertRaisesMessage(ValidationError, "plain text"):
             event.full_clean()
 
-    def test_publication_requires_bilingual_content_schedule_and_processed_poster(self):
+    def test_publication_requires_only_a_processed_poster(self):
         event = Event(
             slug="invalid-publication", publication_status=Event.PublicationStatus.PUBLISHED
         )
         with self.assertRaises(ValidationError) as caught:
             event.full_clean()
-        for field in (
-            "title_sq",
-            "title_en",
-            "summary_sq",
-            "summary_en",
-            "description_sq",
-            "description_en",
-            "starts_at",
-            "ends_at",
-            "poster",
-        ):
-            self.assertIn(field, caught.exception.message_dict)
+        self.assertEqual(set(caught.exception.message_dict), {"poster"})
+
+        poster_only = Event(
+            publication_status=Event.PublicationStatus.PUBLISHED,
+            poster=image_upload(),
+        )
+        poster_only.save()
+        self.assertEqual(poster_only.publication_status, Event.PublicationStatus.PUBLISHED)
+        self.assertTrue(poster_only.poster_metadata)
 
     def test_published_event_processes_poster_and_sets_first_publication_time(self):
         event = Event(**event_fields(publication_status=Event.PublicationStatus.PUBLISHED))
@@ -177,7 +174,7 @@ class EventModelTests(TestCase):
                 [Event(slug="database-timing", starts_at=start, ends_at=start)]
             )
 
-    def test_database_rejects_incomplete_published_rows_when_validation_is_bypassed(self):
+    def test_database_rejects_published_rows_without_a_processed_poster(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Event.objects.bulk_create(
                 [
@@ -187,6 +184,29 @@ class EventModelTests(TestCase):
                     )
                 ]
             )
+
+    def test_undated_published_event_is_eligible_but_sorts_after_dated_events(self):
+        now = timezone.now()
+        undated = Event(
+            publication_status=Event.PublicationStatus.PUBLISHED,
+            poster=image_upload(),
+        )
+        undated.save()
+        dated = Event(
+            **event_fields(
+                slug="dated-homepage-event",
+                starts_at=now + timedelta(days=1),
+                ends_at=now + timedelta(days=1, hours=4),
+                doors_at=now + timedelta(hours=23),
+                publication_status=Event.PublicationStatus.PUBLISHED,
+            )
+        )
+        dated.save()
+
+        self.assertEqual(select_homepage_primary(now), dated)
+        dated.publication_status = Event.PublicationStatus.DRAFT
+        dated.save()
+        self.assertEqual(select_homepage_primary(now), undated)
 
     def test_homepage_selection_prefers_feature_then_earliest_active_event(self):
         now = timezone.now()

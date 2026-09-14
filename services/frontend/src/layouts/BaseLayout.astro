@@ -10,7 +10,7 @@ import '../styles/global.css';
 interface Props {
   locale: Locale;
   page: PageKey;
-  structuredData?: object;
+  structuredData?: object | null;
   metadata?: { title: string; description: string };
   canonicalPath?: string;
   alternatePaths?: Record<Locale, string>;

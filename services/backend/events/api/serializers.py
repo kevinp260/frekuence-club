@@ -34,9 +34,11 @@ def _localized_datetime(value):
 
 
 def _timing_state(event, at):
+    if event.ends_at is None:
+        return "upcoming"
     if event.ends_at <= at:
         return "past"
-    if event.starts_at <= at:
+    if event.starts_at is not None and event.starts_at <= at:
         return "current"
     return "upcoming"
 

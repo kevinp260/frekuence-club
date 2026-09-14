@@ -1,9 +1,10 @@
 ---
 interface Props {
   marker: string;
+  index?: string;
 }
 
-const { marker } = Astro.props;
+const { marker, index = '02 / 03' } = Astro.props;
 ---
 
 <div class="signal-divider" aria-hidden="true">
@@ -15,7 +16,7 @@ const { marker } = Astro.props;
       d="M0 16H105C120 16 120 5 135 5S150 27 165 27 180 10 195 10 210 22 225 22 240 16 255 16H465C480 16 480 8 495 8S510 24 525 24 540 12 555 12 570 20 585 20 600 16 615 16H720"
     ></path>
   </svg>
-  <span class="signal-divider__index">02 / 03</span>
+  <span class="signal-divider__index">{index}</span>
 </div>
 
 <style>

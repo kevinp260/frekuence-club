@@ -285,7 +285,7 @@ test('homepage leads with the truthful event state and omits migrated summaries'
   );
 });
 
-test('fixture homepage selects the valid featured event and limits the upcoming deck', async ({
+test('fixture homepage selects the featured event and shows capped upcoming and past decks', async ({
   page,
 }) => {
   await page.goto(`${fixtureOrigin}/`);
@@ -295,9 +295,13 @@ test('fixture homepage selects the valid featured event and limits the upcoming 
     nextSignal.getByRole('heading', { name: 'Fiksim vizual — Fusha e zgjedhur' }),
   ).toBeVisible();
   await expect(nextSignal.getByText('Fiksim vizual — Drita e parë')).toHaveCount(0);
-  await expect(page.locator('[data-event-card]')).toHaveCount(5);
+  await expect(page.locator('[data-event-deck-kind="upcoming"] [data-event-card]')).toHaveCount(5);
+  await expect(page.locator('[data-event-deck-kind="past"] [data-event-card]')).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'Në radar' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Frekuencat e kaluara' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Frekuencat e kaluara' })).toBeVisible();
+  await expect(
+    page.locator('[data-event-deck-kind="past"]').getByText('Fiksim vizual — Frekuencë e kaluar'),
+  ).toBeVisible();
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
@@ -385,9 +389,11 @@ test('event deck remains a readable linked list without JavaScript', async ({ br
   const page = await context.newPage();
   await page.goto(`${fixtureOrigin}/`);
 
-  await expect(page.locator('[data-event-deck]')).not.toHaveClass(/event-deck--enhanced/);
+  await expect(page.locator('[data-event-deck-kind="upcoming"]')).not.toHaveClass(
+    /event-deck--enhanced/,
+  );
   await expect(page.locator('[data-card-toggle]:visible')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Shiko eventin' })).toHaveCount(6);
+  await expect(page.getByRole('link', { name: 'Shiko eventin' })).toHaveCount(7);
 
   await context.close();
 });
@@ -432,6 +438,19 @@ test('localized fixture detail routes are real destinations with reciprocal lang
   await expect(
     page.getByRole('link', { name: 'SQ / EN — View this page in Albanian' }),
   ).toHaveAttribute('href', '/events/visual-fixture-featured-field/');
+});
+
+test('poster-only events omit every blank content and schedule block', async ({ page }) => {
+  const response = await page.goto(`${fixtureOrigin}/events/visual-fixture-poster-only/`);
+
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('.event-detail__poster img')).toBeVisible();
+  await expect(page.locator('.event-detail__summary')).toHaveCount(0);
+  await expect(page.locator('.event-detail__schedule')).toHaveCount(0);
+  await expect(page.locator('.event-detail__editorial > p')).toHaveCount(0);
+  await expect(page.locator('[aria-labelledby="event-lineup-title"]')).toHaveCount(0);
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+  await expect(page.locator('.event-detail__body')).toHaveClass(/without-schedule/);
 });
 
 test('normal production output excludes visual fixtures and their detail routes', async ({
